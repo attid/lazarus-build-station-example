@@ -1,0 +1,11 @@
+object StockMainForm: TStockMainForm
+  Left = 100
+  Height = 640
+  Top = 100
+  Width = 960
+  Caption = 'Lazarus Build Station Stock Example'
+  ClientHeight = 640
+  ClientWidth = 960
+  OnCreate = FormCreate
+  Position = poScreenCenter
+end

@@ -17,42 +17,124 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # BGRA Controls demo (app/)
           - target_id: linux-x86_64
             target_os: linux
             target_cpu: x86_64
+            project: bgra
             image: ghcr.io/attid/lazarus-build-station:latest-amd64
             artifact_name: lazarus-build-station-example-linux-x86_64
             output_file: dist/linux-x86_64/lazarus_build_station_example
           - target_id: win64-x86_64
             target_os: win64
             target_cpu: x86_64
+            project: bgra
             image: ghcr.io/attid/lazarus-build-station:latest-amd64
             artifact_name: lazarus-build-station-example-win64-x86_64
             output_file: dist/win64-x86_64/lazarus_build_station_example.exe
           - target_id: linux-i386
             target_os: linux
             target_cpu: i386
+            project: bgra
             image: ghcr.io/attid/lazarus-build-station:latest-i386
             artifact_name: lazarus-build-station-example-linux-i386
             output_file: dist/linux-i386/lazarus_build_station_example
           - target_id: win32-i386
             target_os: win32
             target_cpu: i386
+            project: bgra
             image: ghcr.io/attid/lazarus-build-station:latest-i386
             artifact_name: lazarus-build-station-example-win32-i386
             output_file: dist/win32-i386/lazarus_build_station_example.exe
+          # Stock LCL controls demo (app-stock/), no packages
+          - target_id: stock-linux-x86_64
+            target_os: linux
+            target_cpu: x86_64
+            project: stock
+            variant: stock
+            image: ghcr.io/attid/lazarus-build-station:latest-amd64
+            artifact_name: lazarus-build-station-example-stock-linux-x86_64
+            output_file: dist/linux-x86_64-stock/lazarus_build_station_stock
+          - target_id: stock-win64-x86_64
+            target_os: win64
+            target_cpu: x86_64
+            project: stock
+            variant: stock
+            image: ghcr.io/attid/lazarus-build-station:latest-amd64
+            artifact_name: lazarus-build-station-example-stock-win64-x86_64
+            output_file: dist/win64-x86_64-stock/lazarus_build_station_stock.exe
+          - target_id: stock-linux-i386
+            target_os: linux
+            target_cpu: i386
+            project: stock
+            variant: stock
+            image: ghcr.io/attid/lazarus-build-station:latest-i386
+            artifact_name: lazarus-build-station-example-stock-linux-i386
+            output_file: dist/linux-i386-stock/lazarus_build_station_stock
+          - target_id: stock-win32-i386
+            target_os: win32
+            target_cpu: i386
+            project: stock
+            variant: stock
+            image: ghcr.io/attid/lazarus-build-station:latest-i386
+            artifact_name: lazarus-build-station-example-stock-win32-i386
+            output_file: dist/win32-i386-stock/lazarus_build_station_stock.exe
+          - target_id: stock-linux-x86_64-gtk3
+            target_os: linux
+            target_cpu: x86_64
+            project: stock
+            variant: stock-gtk3
+            widgetset: gtk3
+            image: ghcr.io/attid/lazarus-build-station:latest-amd64-gtk3
+            artifact_name: lazarus-build-station-example-stock-linux-x86_64-gtk3
+            output_file: dist/linux-x86_64-stock-gtk3/lazarus_build_station_stock
+          - target_id: stock-linux-x86_64-qt5
+            target_os: linux
+            target_cpu: x86_64
+            project: stock
+            variant: stock-qt5
+            widgetset: qt5
+            image: ghcr.io/attid/lazarus-build-station:latest-amd64-qt5
+            artifact_name: lazarus-build-station-example-stock-linux-x86_64-qt5
+            output_file: dist/linux-x86_64-stock-qt5/lazarus_build_station_stock
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v5
 
       - name: Build target
+        env:
+          TARGET_OS: ${{ matrix.target_os }}
+          TARGET_CPU: ${{ matrix.target_cpu }}
+          WIDGETSET: ${{ matrix.widgetset }}
+          VARIANT: ${{ matrix.variant }}
+          STOCK_PROJECT: /workspace/app-stock/lazarus_build_station_stock.lpi
+          BGRA_PROJECT: /workspace/app/lazarus_build_station_example.lpi
+          BGRA_PACKAGES: /workspace/components/bgrabitmap/bgrabitmap/bgrabitmappack.lpk /workspace/components/bgracontrols/bgracontrols.lpk
         run: |
+          case "${{ matrix.project }}" in
+            bgra)
+              export PROJECT_FILE="${BGRA_PROJECT}"
+              export PACKAGES="${BGRA_PACKAGES}"
+              ;;
+            stock)
+              export PROJECT_FILE="${STOCK_PROJECT}"
+              export PACKAGES=""
+              ;;
+            *)
+              echo "unknown project: ${{ matrix.project }}" >&2
+              exit 1
+              ;;
+          esac
           docker run --rm \
             -v "$PWD:/workspace" \
             --user "$(id -u):$(id -g)" \
-            -e TARGET_OS="${{ matrix.target_os }}" \
-            -e TARGET_CPU="${{ matrix.target_cpu }}" \
+            -e TARGET_OS="${TARGET_OS}" \
+            -e TARGET_CPU="${TARGET_CPU}" \
+            -e PROJECT_FILE="${PROJECT_FILE}" \
+            -e PACKAGES="${PACKAGES}" \
+            -e WIDGETSET="${WIDGETSET}" \
+            -e VARIANT="${VARIANT}" \
             "${{ matrix.image }}" \
             bash /workspace/scripts/build-in-container.sh
 

@@ -10,3 +10,9 @@
 /tests/*.o
 /tests/*.ppu
 /tests/demo_logic_test
+/app-stock/lib/
+/app-stock/*.o
+/app-stock/*.ppu
+/app-stock/*.res
+/app-stock/lazarus_build_station_stock
+/app-stock/*.exe
